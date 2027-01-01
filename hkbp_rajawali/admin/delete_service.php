@@ -1,0 +1,1 @@
+<?php require __DIR__.'/../config.php';admin_required();if($_SERVER['REQUEST_METHOD']!=='POST'){http_response_code(405);exit('Metode tidak diizinkan.');}$id=(int)($_POST['id']??0);$st=$pdo->prepare('DELETE FROM services WHERE id=?');$st->execute([$id]);header('Location: index.php');exit;

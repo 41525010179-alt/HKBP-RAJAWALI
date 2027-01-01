@@ -1,0 +1,1 @@
+<?php require __DIR__.'/../config.php';admin_required();if($_SERVER['REQUEST_METHOD']!=='POST'){http_response_code(405);exit('Metode tidak diizinkan.');}$id=(int)($_POST['id']??0);$sid=(int)($_POST['service_id']??0);$st=$pdo->prepare('DELETE FROM liturgy_items WHERE id=? AND service_id=?');$st->execute([$id,$sid]);header('Location: items.php?service_id='.$sid);exit;

@@ -1,0 +1,646 @@
+
+/* Formulir admin HKBP Rajawali */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 24px;
+    background: #f7f7f2;
+    color: #202923;
+    font-family: Arial, Helvetica, sans-serif;
+    line-height: 1.6;
+}
+
+a {
+    color: #173d32;
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+h1 {
+    margin: 20px 0;
+    color: #173d32;
+    font-size: 32px;
+}
+
+form {
+    width: 100%;
+    max-width: 850px;
+    padding: 26px;
+    background: #fff;
+    border: 1px solid #e1e5de;
+    border-radius: 14px;
+}
+
+form label {
+    display: block;
+    margin: 16px 0 6px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+form input[type="text"],
+form input[type="number"],
+form input[type="date"],
+form input[type="time"],
+form input[type="url"],
+form select,
+form textarea {
+    display: block;
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 12px;
+    border: 1px solid #d5ddd5;
+    border-radius: 8px;
+    background: #fff;
+    color: #202923;
+    font: inherit;
+}
+
+form textarea {
+    min-height: 180px;
+    resize: vertical;
+    line-height: 1.6;
+}
+
+form input:focus,
+form select:focus,
+form textarea:focus {
+    outline: 2px solid #c9a96a;
+    border-color: #173d32;
+}
+
+form button,
+form input[type="submit"] {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 12px 20px;
+    border: 0;
+    border-radius: 9px;
+    background: #173d32;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+form button:hover,
+form input[type="submit"]:hover {
+    background: #245344;
+}
+
+@media (max-width: 600px) {
+    body {
+        padding: 14px;
+    }
+
+    h1 {
+        font-size: 27px;
+    }
+
+    form {
+        padding: 18px;
+    }
+}
+
+.form-page {
+    width: min(100% - 24px, 760px);
+    margin: 30px auto;
+}
+
+.form-subtitle {
+    color: #6e7972;
+    margin-bottom: 24px;
+}
+
+.form-page form label {
+    display: block;
+    margin: 16px 0 6px;
+}
+
+.form-page form input,
+.form-page form textarea {
+    width: 100%;
+    display: block;
+}
+
+.form-page form textarea {
+    min-height: 120px;
+    white-space: pre-wrap;
+}
+
+.form-error {
+    padding: 12px;
+    margin: 12px 0;
+    border-radius: 8px;
+    background: #fff0ed;
+    color: #a12c20;
+}
+
+/* ===== DASHBOARD EDITOR LITURGI ===== */
+
+body:has(a[href*="service_id"]) {
+    background: #f5f6f2;
+}
+
+body:has(a[href*="service_id"]) main {
+    max-width: 1120px;
+    margin: 0 auto;
+}
+
+body:has(a[href*="service_id"]) h1 {
+    color: #173d32;
+    font-size: clamp(28px, 4vw, 38px);
+    line-height: 1.2;
+    margin: 20px 0 14px;
+}
+
+body:has(a[href*="service_id"]) h2,
+body:has(a[href*="service_id"]) h3 {
+    color: #173d32;
+}
+
+body:has(a[href*="service_id"]) a {
+    text-decoration: none;
+}
+
+body:has(a[href*="service_id"]) a:hover {
+    text-decoration: underline;
+}
+
+/* Tombol tambah bagian */
+body:has(a[href*="service_id"]) a[href*="item_form.php"] {
+    display: inline-block;
+    padding: 12px 18px;
+    background: #173d32;
+    color: #fff;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* Setiap bagian liturgi */
+body:has(a[href*="service_id"]) main > article,
+body:has(a[href*="service_id"]) main > .item-row,
+body:has(a[href*="service_id"]) main > .liturgy-row,
+body:has(a[href*="service_id"]) main > .admin-item {
+    margin: 16px 0;
+    padding: 22px 24px;
+    background: #fff;
+    border: 1px solid #e1e6de;
+    border-radius: 14px;
+    box-shadow: 0 5px 18px rgba(23, 61, 50, 0.04);
+}
+
+/* Label urutan */
+body:has(a[href*="service_id"]) .badge,
+body:has(a[href*="service_id"]) .item-number {
+    display: inline-block;
+    padding: 5px 12px;
+    background: #eaf1e9;
+    color: #173d32;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* Judul bagian */
+body:has(a[href*="service_id"]) h3 {
+    margin: 12px 0;
+    font-size: 19px;
+}
+
+/* Tombol Edit dan Hapus */
+body:has(a[href*="service_id"]) a[href*="item_form.php?id="],
+body:has(a[href*="service_id"]) a[href*="delete_item.php"] {
+    display: inline-block;
+    margin: 8px 10px 0 0;
+    padding: 7px 12px;
+    border: 1px solid #dce3da;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+body:has(a[href*="service_id"]) a[href*="item_form.php?id="] {
+    color: #173d32;
+    background: #f0f5ef;
+}
+
+body:has(a[href*="service_id"]) a[href*="delete_item.php"] {
+    color: #a32d25;
+    background: #fff4f1;
+}
+
+/* Pratinjau isi lagu */
+body:has(a[href*="service_id"]) .item-preview {
+    color: #657168;
+    line-height: 1.7;
+    font-size: 14px;
+}
+
+@media (max-width: 600px) {
+    body:has(a[href*="service_id"]) {
+        padding: 16px;
+    }
+
+    body:has(a[href*="service_id"]) main {
+        width: 100%;
+    }
+
+    body:has(a[href*="service_id"]) h1 {
+        font-size: 28px;
+    }
+}
+
+/* ===== EDITOR LITURGI ADMIN ===== */
+
+.liturgy-editor {
+    width: min(1120px, calc(100% - 40px));
+    margin: 36px auto;
+}
+
+.liturgy-editor .back-link {
+    display: inline-block;
+    margin-bottom: 24px;
+    color: #173d32;
+    font-weight: 600;
+}
+
+.editor-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 24px;
+    margin-bottom: 28px;
+}
+
+.editor-header h1 {
+    margin: 12px 0;
+    color: #173d32;
+    font-size: clamp(28px, 4vw, 40px);
+    line-height: 1.2;
+}
+
+.editor-date {
+    margin: 0;
+    color: #6e7972;
+    font-size: 14px;
+}
+
+.editor-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+}
+
+.editor-summary > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px 24px;
+    background: #fff;
+    border: 1px solid #e1e6de;
+    border-radius: 12px;
+}
+
+.summary-label {
+    color: #6e7972;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.editor-summary strong {
+    color: #173d32;
+    font-size: 25px;
+}
+
+.item-list-admin {
+    display: grid;
+    gap: 16px;
+}
+
+.liturgy-editor .admin-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 24px;
+    padding: 24px;
+    margin: 0;
+    background: #fff;
+    border: 1px solid #e1e6de;
+    border-radius: 14px;
+    box-shadow: 0 5px 18px rgba(23, 61, 50, 0.04);
+}
+
+.admin-item-main {
+    min-width: 0;
+    flex: 1;
+}
+
+.admin-item-heading {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.liturgy-editor .admin-item h3 {
+    margin: 0;
+    color: #173d32;
+    font-size: 20px;
+}
+
+.liturgy-editor .tag {
+    display: inline-block;
+    padding: 6px 11px;
+    background: #edf3ec;
+    color: #245344;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.admin-song {
+    margin: 16px 0 8px;
+    color: #39473e;
+    font-size: 14px;
+}
+
+.admin-reference {
+    margin: 8px 0;
+    color: #59665e;
+    font-size: 13px;
+}
+
+.liturgy-editor .preview-text {
+    margin: 12px 0 0;
+    color: #6e7972;
+    font-size: 14px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.liturgy-editor .empty-preview {
+    font-style: italic;
+}
+
+.liturgy-editor .actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.liturgy-editor .actions form {
+    display: inline;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.liturgy-editor .actions a,
+.liturgy-editor .actions button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 36px;
+    padding: 8px 13px;
+    border: 1px solid #dce3da;
+    border-radius: 8px;
+    background: #f0f5ef;
+    color: #173d32;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.liturgy-editor .actions button.text-danger {
+    background: #fff3f0;
+    border-color: #f0d9d3;
+    color: #a32d25;
+}
+
+.liturgy-editor .actions a:hover,
+.liturgy-editor .actions button:hover {
+    filter: brightness(0.96);
+}
+
+.liturgy-editor .empty {
+    padding: 36px 24px;
+    background: #fff;
+    border: 1px dashed #cbd6ca;
+    border-radius: 14px;
+    text-align: center;
+}
+
+.liturgy-editor .empty h3 {
+    color: #173d32;
+}
+
+.liturgy-editor .admin-tip {
+    margin: 28px 0 20px;
+    padding: 20px 22px;
+    background: #eef3e9;
+    border: 1px solid #e0e8d8;
+    border-radius: 12px;
+    color: #39473e;
+}
+
+.liturgy-editor .admin-tip p {
+    margin-bottom: 0;
+    line-height: 1.7;
+}
+
+.liturgy-editor .preview-button {
+    display: inline-flex;
+    margin-bottom: 32px;
+}
+
+@media (max-width: 680px) {
+    .liturgy-editor {
+        width: calc(100% - 28px);
+        margin: 22px auto;
+    }
+
+    .editor-header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .editor-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .liturgy-editor .admin-item {
+        flex-direction: column;
+        padding: 18px;
+        gap: 18px;
+    }
+
+    .liturgy-editor .actions {
+        width: 100%;
+        padding-top: 14px;
+        border-top: 1px solid #edf0eb;
+    }
+
+    .liturgy-editor .actions a,
+    .liturgy-editor .actions button {
+        min-height: 40px;
+    }
+}
+
+/* ===== FORM EDIT DAN TAMBAH JADWAL ===== */
+
+.service-form-page {
+    width: min(900px, calc(100% - 36px));
+    margin: 36px auto;
+    padding-bottom: 48px;
+}
+
+.service-form-page .back-link {
+    display: inline-block;
+    margin-bottom: 24px;
+    color: #173d32;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.service-form-page h1 {
+    margin: 10px 0;
+    color: #173d32;
+    font-size: clamp(30px, 4vw, 40px);
+}
+
+.service-form-page .form-description {
+    color: #6e7972;
+    margin-bottom: 28px;
+    line-height: 1.7;
+}
+
+.service-form-card {
+    padding: 30px;
+    background: #fff;
+    border: 1px solid #e1e6de;
+    border-radius: 16px;
+    box-shadow: 0 8px 28px rgba(23, 61, 50, 0.05);
+}
+
+.service-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.service-form-grid .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.service-form-grid .form-group.full-width {
+    grid-column: 1 / -1;
+}
+
+.service-form-page label {
+    color: #263c32;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.service-form-page input:not([type="checkbox"]),
+.service-form-page select,
+.service-form-page textarea {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    border: 1px solid #d9e1d8;
+    border-radius: 9px;
+    background: #fff;
+    color: #202923;
+    font: inherit;
+    font-size: 14px;
+}
+
+.service-form-page input:focus,
+.service-form-page select:focus,
+.service-form-page textarea:focus {
+    outline: 2px solid #c4d9c8;
+    border-color: #245344;
+}
+
+.service-form-page .checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 0;
+}
+
+.service-form-page .checkbox-group input {
+    width: 17px;
+    height: 17px;
+    accent-color: #173d32;
+}
+
+.service-form-page .form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 28px;
+    padding-top: 22px;
+    border-top: 1px solid #edf0eb;
+}
+
+.service-form-page .form-actions button,
+.service-form-page .form-actions .btn {
+    min-height: 44px;
+    padding: 12px 20px;
+    border: 0;
+    border-radius: 9px;
+    background: #173d32;
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+@media (max-width: 600px) {
+    .service-form-page {
+        width: calc(100% - 28px);
+        margin: 22px auto;
+    }
+
+    .service-form-card {
+        padding: 20px;
+    }
+
+    .service-form-grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .service-form-grid .form-group.full-width {
+        grid-column: auto;
+    }
+
+    .service-form-page .form-actions {
+        flex-direction: column;
+    }
+
+    .service-form-page .form-actions button,
+    .service-form-page .form-actions .btn {
+        width: 100%;
+    }
+}

@@ -1,0 +1,516 @@
+
+<?php
+require __DIR__ . '/../config.php';
+admin_required();
+
+$services = $pdo->query("
+    SELECT s.*,
+        (
+            SELECT COUNT(*)
+            FROM liturgy_items li
+            WHERE li.service_id = s.id
+        ) AS item_count
+    FROM services s
+    ORDER BY
+        service_date DESC,
+        FIELD(service_time, 'Pagi', 'Siang', 'Sore')
+")->fetchAll();
+?>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Dashboard Admin | HKBP Rajawali</title>
+
+    <link rel="icon" type="image/png" href="../assets/logo.png">
+    <link rel="stylesheet" href="../assets/style.css">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body.admin-bg {
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        /* Header */
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            padding: 14px clamp(16px, 5vw, 60px);
+            background: #fff;
+        }
+
+        .topbar .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+            text-decoration: none;
+        }
+
+        .topbar .brand-mark {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 46px;
+            height: 46px;
+            flex: 0 0 46px;
+            overflow: hidden;
+            background: #fff;
+        }
+
+        .topbar .brand-mark img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .topbar .brand strong {
+            display: block;
+            font-size: 14px;
+        }
+
+        .topbar .brand small {
+            display: block;
+            margin-top: 5px;
+            font-size: 12px;
+        }
+
+        .topbar nav {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .topbar nav a {
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        /* Konten dashboard */
+        .admin-main {
+            width: min(1200px, calc(100% - 40px));
+            margin: 42px auto 70px;
+        }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 22px;
+            margin-bottom: 28px;
+        }
+
+        .section-heading h1 {
+            margin: 10px 0;
+            font-size: clamp(28px, 4vw, 42px);
+            line-height: 1.2;
+            overflow-wrap: normal;
+        }
+
+        .section-heading p {
+            line-height: 1.7;
+        }
+
+        .dashboard-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .dashboard-actions .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            text-decoration: none;
+            white-space: normal;
+        }
+
+        .btn-warta {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 18px;
+            min-height: 44px;
+            border-radius: 10px;
+            background: #eaf1e8;
+            color: #173d32;
+            font-size: 14px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: background .2s;
+        }
+
+        .btn-warta:hover {
+            background: #dce8d9;
+        }
+
+        /* Tabel */
+        .admin-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid #e1e5dc;
+            border-radius: 14px;
+            background: #fff;
+        }
+
+        .admin-table-wrap table {
+            width: 100%;
+            min-width: 760px;
+            border-collapse: collapse;
+        }
+
+        .admin-table-wrap th,
+        .admin-table-wrap td {
+            padding: 16px 14px;
+            text-align: left;
+            vertical-align: middle;
+            border-bottom: 1px solid #e8ebe4;
+        }
+
+        .admin-table-wrap th {
+            font-size: 11px;
+            letter-spacing: .5px;
+            text-transform: uppercase;
+        }
+
+        .admin-table-wrap td {
+            font-size: 13px;
+        }
+
+        .table-sub {
+            display: block;
+            margin-top: 6px;
+            color: #758078;
+            line-height: 1.5;
+        }
+
+        .actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .actions a,
+        .actions button {
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .actions form {
+            display: inline;
+            margin: 0;
+        }
+
+        .actions button {
+            padding: 0;
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .admin-tip {
+            margin-top: 22px;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        @media (max-width: 600px) {
+            .topbar {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 14px;
+                padding: 14px 18px;
+            }
+
+            .topbar nav {
+                gap: 16px;
+            }
+
+            .admin-main {
+                width: calc(100% - 28px);
+                margin: 28px auto 48px;
+            }
+
+            .section-heading {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .dashboard-actions {
+                width: 100%;
+            }
+
+            .dashboard-actions .btn,
+            .dashboard-actions .btn-warta {
+                flex: 1;
+            }
+        }
+        
+/* ==================================
+   TOMBOL AKSI DASHBOARD ADMIN
+================================== */
+
+.admin-actions,
+.dashboard-actions,
+.page-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+/* Samakan tampilan semua tombol aksi */
+.admin-actions a,
+.dashboard-actions a,
+.page-actions a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 12px 20px;
+    border: 1px solid #d8e0d8;
+    border-radius: 9px;
+    background: #edf3eb;
+    color: #173d30;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: center;
+    text-decoration: none;
+    white-space: normal;
+    transition:
+        background-color .2s ease,
+        color .2s ease,
+        border-color .2s ease,
+        transform .2s ease;
+}
+
+/* Tombol utama: Tambah Jadwal */
+.admin-actions a.primary,
+.dashboard-actions a.primary,
+.page-actions a.primary {
+    background: #183f32;
+    border-color: #183f32;
+    color: #fff;
+}
+
+/* Efek saat diarahkan mouse */
+.admin-actions a:hover,
+.dashboard-actions a:hover,
+.page-actions a:hover {
+    background: #dfe9dc;
+    border-color: #b9cbbb;
+    color: #173d30;
+    transform: translateY(-1px);
+}
+
+.admin-actions a.primary:hover,
+.dashboard-actions a.primary:hover,
+.page-actions a.primary:hover {
+    background: #245743;
+    border-color: #245743;
+    color: #fff;
+}
+
+/* Tampilan layar HP */
+@media (max-width: 650px) {
+    .admin-actions,
+    .dashboard-actions,
+    .page-actions {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+        width: 100%;
+    }
+
+    .admin-actions a,
+    .dashboard-actions a,
+    .page-actions a {
+        width: 100%;
+        min-height: 46px;
+    }
+}
+
+    </style>
+</head>
+
+<body class="admin-bg">
+
+<header class="topbar">
+    <a class="brand" href="../index.php">
+        <span class="brand-mark">
+            <img src="../assets/logo.png" alt="Logo HKBP">
+        </span>
+
+        <span>
+            <strong>HKBP RAJAWALI PADEMANGAN</strong>
+            <small>Dashboard admin</small>
+        </span>
+    </a>
+
+    <nav aria-label="Navigasi admin">
+        <a href="../index.php" target="_blank" rel="noopener">
+            Lihat website ↗
+        </a>
+
+        <a href="logout.php">Keluar</a>
+    </nav>
+</header>
+
+<main class="admin-main">
+
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">PENGELOLAAN KONTEN</span>
+
+            <h1>Jadwal &amp; tata ibadah</h1>
+
+            <p>
+                Halo, <?= e($_SESSION['admin_username'] ?? 'Admin') ?>.
+                Kelola jadwal ibadah dan warta jemaat di sini.
+            </p>
+        </div>
+
+        
+            <div class="admin-actions">
+                <a href="service_form.php" class="primary">
+                    + Tambah Jadwal
+                </a>
+
+                <a href="articles.php">
+                    Kelola Artikel
+                </a>
+
+                <a href="warta.php">
+                    Kelola Warta Jemaat
+                </a>
+
+                <a href="tentang.php">
+                    Kelola Tentang Kami &amp; Struktur Pelayanan
+                </a>
+            </div>
+
+    </div>
+
+    <div class="admin-table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Tanggal</th>
+                    <th>Jadwal</th>
+                    <th>Judul / Tema</th>
+                    <th>Bagian</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <?php foreach ($services as $s): ?>
+                    <tr>
+                        <td>
+                            <?= e(date(
+                                'd/m/Y',
+                                strtotime($s['service_date'])
+                            )) ?>
+                        </td>
+
+                        <td>
+                            <?= e($s['service_time']) ?>
+
+                            <?= !empty($s['start_time'])
+                                ? ' · ' . e(substr($s['start_time'], 0, 5))
+                                : '' ?>
+                        </td>
+
+                        <td>
+                            <strong><?= e($s['title']) ?></strong>
+
+                            <small class="table-sub">
+                                <?= e($s['theme'] ?? '') ?>
+                            </small>
+                        </td>
+
+                        <td><?= (int) $s['item_count'] ?></td>
+
+                        <td>
+                            <span class="tag <?= $s['published'] ? '' : 'tag-muted' ?>">
+                                <?= $s['published'] ? 'Terbit' : 'Draft' ?>
+                            </span>
+                        </td>
+
+                        <td>
+                            <div class="actions">
+                                <a href="items.php?service_id=<?= (int) $s['id'] ?>">
+                                    Liturgi
+                                </a>
+
+                                <a href="service_form.php?id=<?= (int) $s['id'] ?>">
+                                    Edit
+                                </a>
+
+                                <a
+                                    href="../ibadah.php?id=<?= (int) $s['id'] ?>"
+                                    target="_blank"
+                                    rel="noopener"
+                                >
+                                    Lihat
+                                </a>
+
+                                <form
+                                    method="post"
+                                    action="delete_service.php"
+                                    onsubmit="return confirm('Hapus jadwal beserta semua bagian liturginya?')"
+                                >
+                                    <input
+                                        type="hidden"
+                                        name="id"
+                                        value="<?= (int) $s['id'] ?>"
+                                    >
+
+                                    <button class="text-danger" type="submit">
+                                        Hapus
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+
+                <?php if (!$services): ?>
+                    <tr>
+                        <td colspan="6">
+                            Belum ada jadwal. Klik Tambah jadwal untuk mulai.
+                        </td>
+                    </tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+
+    <p class="admin-tip">
+        Tips: pilih <b>Liturgi</b> untuk mengelola isi tata ibadah.
+        Gunakan <b>Kelola Warta Jemaat</b> untuk mengunggah atau
+        menghapus dokumen warta mingguan.
+    </p>
+
+</main>
+
+</body>
+</html>

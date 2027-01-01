@@ -1,0 +1,1154 @@
+<?php
+require __DIR__ . '/config.php';
+require_once __DIR__ . '/includes/visitor_tracker.php';
+
+// Tetap mempertahankan pencatatan kunjungan halaman utama.
+track_page_view($pdo, 'beranda');
+
+// Ambil jadwal ibadah terbit yang akan datang.
+$stmt = $pdo->query("
+    SELECT * FROM services
+    WHERE published = 1 AND service_date >= CURDATE()
+    ORDER BY service_date,
+    FIELD(service_time, 'Pagi', 'Siang', 'Sore'),
+    start_time
+    LIMIT 18
+");
+$services = $stmt->fetchAll();
+
+// Jika tidak ada jadwal mendatang, tampilkan jadwal terakhir yang diterbitkan.
+if (!$services) {
+    $stmt = $pdo->query("
+        SELECT * FROM services
+        WHERE published = 1
+        ORDER BY service_date DESC,
+        FIELD(service_time, 'Pagi', 'Siang', 'Sore')
+        LIMIT 12
+    ");
+    $services = $stmt->fetchAll();
+}
+
+// Ambil artikel terbit terbaru untuk ditampilkan di beranda.
+$articles = $pdo->query("
+    SELECT * FROM articles
+    WHERE is_published = 1
+    ORDER BY published_at DESC, id DESC
+    LIMIT 3
+")->fetchAll();
+?>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+    <title>HKBP Rajawali Pademangan</title>
+    <meta name="description" content="Informasi jadwal ibadah, tata ibadah, dan warta jemaat HKBP Rajawali Pademangan.">
+
+    <link rel="icon" type="image/png" href="assets/logo.png">
+
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Newsreader:ital,wght@0,400;0,500;1,400&display=swap">
+    <link rel="stylesheet" href="assets/css/ai-chat.css">
+
+    <style>
+        :root {
+            --red: #9b1c1f;
+            --red-dark: #74141a;
+            --ink: #1a1614;
+            --bg: #fbfaf8;
+            --card: #ffffff;
+            --line: #e6e1da;
+            --muted: #6b625b;
+            --gold: #c8a24a;
+            --cream: #f6f1e7;
+
+            --ulos: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='16'%3E%3Crect width='32' height='16' fill='%231a1614'/%3E%3Cpath d='M0 8L8 0L16 8L8 16Z' fill='%23b3201f'/%3E%3Cpath d='M16 8L24 0L32 8L24 16Z' fill='%23f6f1e7'/%3E%3Cpath d='M4 8L8 4L12 8L8 12Z' fill='%231a1614'/%3E%3Cpath d='M20 8L24 4L28 8L24 12Z' fill='%23c8a24a'/%3E%3C/svg>");
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            scroll-padding-top: 20px;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font: 17px/1.65 'Newsreader', Georgia, serif;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .sans, nav, .btn, .brand,
+        .eyebrow, .time, .tag, .links, footer {
+            font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+        }
+
+        a {
+            color: inherit;
+        }
+
+        a:focus-visible {
+            outline: 3px solid var(--gold);
+            outline-offset: 3px;
+        }
+
+        .ulos {
+            height: 10px;
+            background: var(--ulos) repeat-x;
+        }
+
+        .wrap {
+            width: min(1080px, calc(100% - 40px));
+            margin: 0 auto;
+        }
+
+        /* HEADER */
+        .site-header {
+            background: var(--bg);
+            border-bottom: 1px solid var(--line);
+        }
+
+        .header-inner {
+            min-height: 82px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 22px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+            text-decoration: none;
+            font-size: 15px;
+            font-weight: 800;
+            line-height: 1.25;
+        }
+
+        .brand-logo {
+            width: 48px;
+            height: 48px;
+            flex: 0 0 48px;
+            object-fit: contain;
+            display: block;
+        }
+
+        .brand small {
+            display: block;
+            margin-top: 5px;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .main-nav {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 22px;
+            flex-wrap: wrap;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .main-nav a {
+            color: var(--muted);
+            text-decoration: none;
+            white-space: nowrap;
+            transition: color .2s;
+        }
+
+        .main-nav a:hover {
+            color: var(--red);
+        }
+
+        /* HERO: NUANSA KRISTEN BATAK */
+        section.hero {
+            position: relative;
+            background-image:
+                linear-gradient(
+                    to right,
+                    rgba(15, 10, 10, 0.88) 0%,
+                    rgba(15, 10, 10, 0.72) 42%,
+                    rgba(15, 10, 10, 0.35) 75%,
+                    rgba(15, 10, 10, 0.12) 100%
+                ),
+                url("assets/hero-bg.jpg") !important;
+            background-position: center right !important;
+            background-size: cover !important;
+            background-repeat: no-repeat !important;
+            color: #ffffff;
+        }
+
+        .hero-inner {
+            padding-top: 84px;
+            padding-bottom: 84px;
+            min-height: 500px;
+            display: flex;
+            align-items: center;
+        }
+
+        .hero .eyebrow {
+            display: inline-block;
+            margin-bottom: 14px;
+            color: #ffd166;
+            font-size: 12.5px;
+            font-weight: 800;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+        }
+
+        .hero h1 {
+            color: #ffffff;
+            margin: 0 0 20px;
+            font-size: clamp(48px, 7.5vw, 86px);
+            font-weight: 800;
+            line-height: 1.04;
+            letter-spacing: -.03em;
+            text-shadow: 0 2px 18px rgba(0, 0, 0, 0.65), 0 1px 4px rgba(0, 0, 0, 0.85);
+        }
+
+        .hero h1 span {
+            color: #ffd166;
+            text-shadow: 0 2px 18px rgba(0, 0, 0, 0.65), 0 1px 4px rgba(0, 0, 0, 0.85);
+        }
+
+        .hero p {
+            max-width: 620px;
+            margin: 0;
+            color: rgba(255, 255, 255, 0.94);
+            font-size: 18.5px;
+            line-height: 1.75;
+            text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+        }
+
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            min-height: 44px;
+            padding: 11px 18px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 700;
+            transition: transform .2s, background .2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-light {
+            background: var(--cream);
+            color: var(--red-dark);
+        }
+
+        .btn-outline {
+            border: 1px solid rgba(246,241,231,.65);
+            color: var(--cream);
+        }
+
+        .house-art {
+            width: 100%;
+            max-width: 330px;
+            justify-self: end;
+            height: auto;
+        }
+
+        /* BAGIAN UMUM */
+        .section {
+            padding: 62px 0 8px;
+        }
+
+        .section-head {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 26px;
+        }
+
+        .section-head .eyebrow {
+            margin-bottom: 8px;
+        }
+
+        .section h2 {
+            margin: 0 0 8px;
+            font-size: clamp(28px, 4vw, 38px);
+            line-height: 1.15;
+            letter-spacing: -.025em;
+        }
+
+        .section-sub {
+            margin: 0;
+            color: var(--muted);
+            font-size: 16px;
+        }
+
+        .date-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 14px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--card);
+            color: var(--muted);
+            font: 600 13px 'Bricolage Grotesque', sans-serif;
+        }
+
+        /* JADWAL IBADAH DARI DATABASE */
+        .service-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .service-card {
+            display: flex;
+            min-width: 0;
+            flex-direction: column;
+            padding: 22px;
+            border: 1px solid var(--line);
+            border-top: 5px solid var(--red);
+            border-radius: 5px;
+            background: var(--card);
+            transition: transform .2s, box-shadow .2s;
+        }
+
+        .service-card.siang {
+            border-top-color: var(--gold);
+        }
+
+        .service-card.sore {
+            border-top-color: var(--ink);
+        }
+
+        .service-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 28px rgba(26,22,20,.07);
+        }
+
+        .card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .service-icon {
+            display: grid;
+            width: 42px;
+            height: 42px;
+            place-items: center;
+            border-radius: 50%;
+            background: #f5eee5;
+            color: var(--red);
+            font-size: 23px;
+        }
+
+        .tag {
+            padding: 7px 12px;
+            border-radius: 999px;
+            background: #f5eee5;
+            color: var(--red-dark);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .card-date {
+            margin: 0 0 7px;
+            color: var(--muted);
+            font: 500 13px 'Bricolage Grotesque', sans-serif;
+        }
+
+        .time {
+            margin-bottom: 9px;
+            font-size: 31px;
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: -.03em;
+        }
+
+        .time span {
+            display: block;
+            margin-top: 5px;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 500;
+            letter-spacing: 0;
+        }
+
+        .service-card h3 {
+            margin: 7px 0 8px;
+            font-size: 19px;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
+        }
+
+        .service-card .muted {
+            margin: 0 0 18px;
+            color: var(--muted);
+            font-size: 15px;
+            overflow-wrap: anywhere;
+        }
+
+        .card-bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: auto;
+            padding-top: 15px;
+            border-top: 1px dashed var(--line);
+        }
+
+        .card-bottom > span {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .card-bottom a {
+            color: var(--red);
+            font: 700 13px 'Bricolage Grotesque', sans-serif;
+            text-decoration: none;
+        }
+
+        .card-bottom a:hover {
+            color: var(--red-dark);
+        }
+
+        .empty {
+            padding: 36px 22px;
+            border: 1px solid var(--line);
+            background: var(--card);
+            text-align: center;
+        }
+
+        .empty h3 {
+            margin: 0 0 6px;
+        }
+
+        .empty p {
+            margin: 0;
+            color: var(--muted);
+        }
+
+        /* KUTIPAN ALKITAB */
+        .verse {
+            position: relative;
+            margin-top: 62px;
+            background: var(--ink);
+            color: var(--cream);
+        }
+
+        .verse-inner {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            align-items: center;
+            gap: 28px;
+            padding-top: 48px;
+            padding-bottom: 48px;
+        }
+
+        .verse-mark {
+            color: var(--gold);
+            font: 800 70px/.9 'Bricolage Grotesque', sans-serif;
+        }
+
+        .verse blockquote {
+            margin: 0;
+            font-size: clamp(22px, 3vw, 30px);
+            font-style: italic;
+            line-height: 1.4;
+        }
+
+        .verse cite {
+            display: block;
+            margin-top: 12px;
+            color: var(--gold);
+            font: 600 13px 'Bricolage Grotesque', sans-serif;
+            font-style: normal;
+        }
+
+        /* WARTA JEMAAT */
+        .warta-panel {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: center;
+            gap: 24px;
+            padding: clamp(24px, 4vw, 38px);
+            border: 1px solid var(--line);
+            background: var(--card);
+        }
+
+        .warta-label {
+            display: inline-block;
+            margin-bottom: 10px;
+            color: var(--red);
+            font: 800 11px 'Bricolage Grotesque', sans-serif;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .warta-panel h3 {
+            margin: 0 0 8px;
+            font-size: 23px;
+        }
+
+        .warta-panel p {
+            margin: 0;
+            color: var(--muted);
+        }
+
+        .warta-link {
+            flex-shrink: 0;
+            background: var(--red);
+            color: #fff;
+        }
+
+        .warta-link:hover {
+            background: var(--red-dark);
+        }
+
+        /* NILAI BUDAYA BATAK */
+        .dnt-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .dnt-card {
+            padding: 22px;
+            border: 1px solid var(--line);
+            background: var(--card);
+        }
+
+        .dnt-card b {
+            display: block;
+            margin-bottom: 7px;
+            color: var(--red);
+            font: 700 18px 'Bricolage Grotesque', sans-serif;
+        }
+
+        .dnt-card span {
+            color: var(--muted);
+            font-size: 15px;
+        }
+
+        /* ARTIKEL & RENUNGAN */
+        .btn-more-link {
+            display: inline-flex;
+            align-items: center;
+            padding: 8px 16px;
+            border-radius: 999px;
+            border: 1px solid var(--line);
+            background: var(--card);
+            color: var(--ink);
+            font: 700 13px 'Bricolage Grotesque', sans-serif;
+            text-decoration: none;
+            transition: all .2s;
+        }
+
+        .btn-more-link:hover {
+            border-color: var(--red);
+            color: var(--red);
+            background: #fff;
+        }
+
+        .article-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .article-card {
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--line);
+            background: var(--card);
+            overflow: hidden;
+            transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+        }
+
+        .article-card:hover {
+            transform: translateY(-2px);
+            border-color: #d0c0b2;
+            box-shadow: 0 10px 24px rgba(33, 27, 25, 0.06);
+        }
+
+        .article-thumb-link {
+            display: block;
+            text-decoration: none;
+            overflow: hidden;
+        }
+
+        .article-thumb {
+            width: 100%;
+            height: 190px;
+            background: #ede6dc;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .article-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform .3s ease;
+            display: block;
+        }
+
+        .article-card:hover .article-thumb img {
+            transform: scale(1.04);
+        }
+
+        .article-thumb-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #781619, #a21f24 60%, #b58b42);
+            color: #fff;
+        }
+
+        .thumb-badge {
+            font: 800 18px 'Bricolage Grotesque', sans-serif;
+            letter-spacing: 2px;
+            opacity: 0.9;
+            padding: 6px 14px;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 6px;
+        }
+
+        .article-body {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+        }
+
+        .article-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+            font-size: 12px;
+        }
+
+        .article-cat {
+            font-family: 'Bricolage Grotesque', sans-serif;
+            font-weight: 700;
+            color: var(--red);
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            font-size: 11px;
+            background: #faeae9;
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+
+        .article-date {
+            color: var(--muted);
+        }
+
+        .article-card h3 {
+            margin: 0 0 10px;
+            font: 700 18px/1.4 'Bricolage Grotesque', sans-serif;
+        }
+
+        .article-card h3 a {
+            color: var(--ink);
+            text-decoration: none;
+            transition: color .2s;
+        }
+
+        .article-card h3 a:hover {
+            color: var(--red);
+        }
+
+        .article-summary {
+            color: var(--muted);
+            font-size: 14.5px;
+            line-height: 1.6;
+            margin: 0 0 16px;
+            flex-grow: 1;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .article-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--line);
+            margin-top: auto;
+        }
+
+        .article-author {
+            font-size: 12px;
+            color: var(--muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .article-read {
+            font: 700 13px 'Bricolage Grotesque', sans-serif;
+            color: var(--red);
+            text-decoration: none;
+            flex-shrink: 0;
+        }
+
+        .article-read:hover {
+            text-decoration: underline;
+        }
+
+        /* FOOTER */
+        footer {
+            margin-top: 68px;
+            padding: 28px 0;
+            border-top: 1px solid var(--line);
+            background: var(--card);
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .footer-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .footer-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--ink);
+            font-weight: 700;
+        }
+
+        .footer-brand img {
+            width: 38px;
+            height: 38px;
+            object-fit: contain;
+        }
+
+        /* TABLET */
+        @media (max-width: 800px) {
+            section.hero {
+                background-image:
+                    linear-gradient(
+                        180deg,
+                        rgba(15, 10, 10, 0.90) 0%,
+                        rgba(15, 10, 10, 0.80) 65%,
+                        rgba(15, 10, 10, 0.50) 100%
+                    ),
+                    url("assets/hero-bg.jpg") !important;
+            }
+
+            .hero-inner {
+                padding-top: 56px;
+                padding-bottom: 50px;
+                min-height: auto;
+            }
+
+            .house-art {
+                max-width: 260px;
+                justify-self: center;
+            }
+
+            .service-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .dnt-grid,
+            .article-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* HP */
+        @media (max-width: 560px) {
+            .wrap {
+                width: calc(100% - 32px);
+            }
+
+            .header-inner {
+                align-items: flex-start;
+                flex-direction: column;
+                padding-top: 13px;
+                padding-bottom: 13px;
+                gap: 12px;
+            }
+
+            .brand {
+                font-size: 13px;
+            }
+
+            .brand-logo {
+                width: 40px;
+                height: 40px;
+                flex-basis: 40px;
+            }
+
+            .brand small {
+                font-size: 11px;
+            }
+
+            .main-nav {
+                width: 100%;
+                justify-content: flex-start;
+                gap: 18px;
+                font-size: 13px;
+            }
+
+            .hero-inner {
+                padding-top: 40px;
+            }
+
+            .hero h1 {
+                font-size: clamp(48px, 14vw, 70px);
+            }
+
+            .hero p {
+                font-size: 16px;
+            }
+
+            .section {
+                padding-top: 44px;
+            }
+
+            .section-head {
+                align-items: flex-start;
+            }
+
+            .service-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .service-card {
+                padding: 20px;
+            }
+
+            .verse-inner {
+                grid-template-columns: 1fr;
+                gap: 12px;
+                padding-top: 34px;
+                padding-bottom: 34px;
+            }
+
+            .verse-mark {
+                font-size: 48px;
+            }
+
+            .warta-panel {
+                grid-template-columns: 1fr;
+            }
+
+            .warta-link {
+                justify-self: start;
+            }
+
+            .footer-inner {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                scroll-behavior: auto !important;
+                transition: none !important;
+            }
+        }
+
+    </style>
+</head>
+
+<body>
+<div class="ulos" aria-hidden="true"></div>
+
+<header class="site-header">
+    <div class="wrap header-inner">
+        <a class="brand" href="index.php" aria-label="Beranda HKBP Rajawali Pademangan">
+            <img class="brand-logo" src="assets/logo.png" alt="Logo HKBP">
+
+            <span>
+                HKBP RAJAWALI PADEMANGAN
+            </span>
+        </a>
+
+        <nav class="main-nav" aria-label="Navigasi utama">
+            <a href="#jadwal">Jadwal Ibadah</a>
+            <a href="warta.php">Warta Jemaat</a>
+            <a href="artikel.php">Artikel</a>
+            <a href="tentang.php">Tentang Kami</a>            
+            <a href="admin/login.php">Admin</a>
+        </nav>
+    </div>
+</header>
+
+<section class="hero">
+    <div class="wrap hero-inner">
+        <div>
+            <span class="eyebrow">Horas, selamat datang</span>
+
+            <h1>
+                Iman yang teguh,<br>
+                <span>persekutuan yang hangat.</span>
+            </h1>
+
+            <p>
+                Selamat datang di website HKBP Rajawali Pademangan.
+                Temukan jadwal ibadah, tata ibadah, bacaan Alkitab,
+                nyanyian liturgi, dan wawasan jemaat dalam satu tempat.
+            </p>
+        </div>
+
+       
+    </div>
+
+    <div class="ulos" aria-hidden="true"></div>
+</section>
+
+<main>
+    <section class="section wrap" id="jadwal">
+        <div class="section-head">
+            <div>
+                <span class="eyebrow">Kalender pelayanan</span>
+                <h2>Jadwal ibadah</h2>
+                <p class="section-sub">
+                    Pilih jadwal untuk membuka urutan liturgi lengkap.
+                </p>
+            </div>
+
+            <span class="date-pill">◷ &nbsp; Jadwal terbit</span>
+        </div>
+
+        <?php if (!$services): ?>
+            <div class="empty">
+                <h3>Jadwal belum tersedia</h3>
+                <p>
+                    Admin gereja dapat menambahkan jadwal melalui halaman admin.
+                </p>
+            </div>
+        <?php else: ?>
+            <div class="service-grid">
+                <?php foreach ($services as $s): ?>
+                    <?php
+                    $serviceClass = strtolower((string) ($s['service_time'] ?? ''));
+
+                    $serviceIcon = ($s['service_time'] ?? '') === 'Pagi'
+                        ? '☼'
+                        : ((($s['service_time'] ?? '') === 'Siang') ? '◉' : '☾');
+                    ?>
+
+                    <article class="service-card <?= e($serviceClass) ?>">
+                        <div class="card-top">
+                            <span class="service-icon" aria-hidden="true">
+                                <?= e($serviceIcon) ?>
+                            </span>
+
+                            <span class="tag">
+                                <?= e($s['service_time']) ?>
+                            </span>
+                        </div>
+
+                        <p class="card-date">
+                            <?= e(date('d F Y', strtotime($s['service_date']))) ?>
+                        </p>
+
+                        <div class="time">
+                            <?= !empty($s['start_time'])
+                                ? e(substr($s['start_time'], 0, 5))
+                                : '—' ?>
+
+                            <span>WIB · <?= e($s['service_time']) ?></span>
+                        </div>
+
+                        <h3><?= e($s['title']) ?></h3>
+
+                        <p class="muted">
+                            <?= e($s['theme'] ?: 'Tata ibadah dan liturgi') ?>
+                        </p>
+
+                        <div class="card-bottom">
+                            <span>
+                                <?= e($s['bible_reading'] ?: 'Bacaan Alkitab') ?>
+                            </span>
+
+                            <a
+                                href="ibadah.php?id=<?= (int) $s['id'] ?>"
+                                aria-label="Buka liturgi <?= e($s['title']) ?>"
+                            >
+                                Buka liturgi ↗
+                            </a>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </section>
+
+    <section class="verse">
+        <div class="ulos" aria-hidden="true"></div>
+
+        <div class="wrap verse-inner">
+            <div class="verse-mark" aria-hidden="true">“</div>
+
+            <div>
+                <blockquote>
+                    “Firman-Mu itu pelita bagi kakiku dan terang bagi jalanku.”
+                </blockquote>
+
+                <cite>Mazmur 119:105</cite>
+            </div>
+        </div>
+
+        <div class="ulos" aria-hidden="true"></div>
+    </section>
+
+    <section class="section wrap" id="warta">
+        <div class="section-head">
+            <div>
+                <span class="eyebrow">Informasi jemaat</span>
+                <h2>Warta jemaat</h2>
+
+                <p class="section-sub">
+                    Pengumuman, informasi pelayanan, dan warta mingguan gereja.
+                </p>
+            </div>
+        </div>
+
+        <div class="warta-panel">
+            <div>
+                <span class="warta-label">Warta HKBP Rajawali</span>
+
+                <h3>Informasi terbaru untuk jemaat</h3>
+
+                <p>
+                    Baca pengumuman dan informasi yang sudah diterbitkan
+                    melalui halaman Warta Jemaat. Jika tersedia, dokumen PDF
+                    juga dapat dibaca langsung di halaman tersebut.
+                </p>
+            </div>
+
+            <a class="btn warta-link" href="warta.php">
+                Lihat warta jemaat ↗
+            </a>
+        </div>
+    </section>
+
+    <section class="section wrap" id="artikel">
+        <div class="section-head">
+            <div>
+                <span class="eyebrow">Kabar &amp; Renungan</span>
+                <h2>Artikel &amp; Renungan</h2>
+                <p class="section-sub">
+                    Renungan firman, kabar jemaat, dan wawasan pelayanan HKBP Rajawali Pademangan.
+                </p>
+            </div>
+
+            <a class="btn-more-link" href="artikel.php">
+                Lihat semua artikel ↗
+            </a>
+        </div>
+
+        <?php if (!$articles): ?>
+            <div class="empty">
+                <h3>Belum ada artikel yang diterbitkan</h3>
+                <p>Artikel dan renungan jemaat akan ditampilkan di sini setelah dipublikasikan oleh pengurus.</p>
+            </div>
+        <?php else: ?>
+            <div class="article-grid">
+                <?php foreach ($articles as $art): ?>
+                    <article class="article-card">
+                        <a href="artikel.php?id=<?= (int)$art['id'] ?>" class="article-thumb-link" aria-label="<?= e($art['title']) ?>">
+                            <div class="article-thumb">
+                                <?php if (!empty($art['image'])): ?>
+                                    <img src="uploads/articles/<?= rawurlencode(basename($art['image'])) ?>" alt="<?= e($art['title']) ?>" loading="lazy">
+                                <?php else: ?>
+                                    <div class="article-thumb-placeholder">
+                                        <span class="thumb-badge">HKBP</span>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        </a>
+
+                        <div class="article-body">
+                            <div class="article-meta">
+                                <span class="article-cat"><?= e($art['category']) ?></span>
+                                <span class="article-date"><?= e(date('d M Y', strtotime($art['published_at']))) ?></span>
+                            </div>
+
+                            <h3>
+                                <a href="artikel.php?id=<?= (int)$art['id'] ?>"><?= e($art['title']) ?></a>
+                            </h3>
+
+                            <p class="article-summary">
+                                <?= e($art['summary'] ?: mb_strimwidth(strip_tags($art['content']), 0, 130, '...')) ?>
+                            </p>
+
+                            <div class="article-footer">
+                                <span class="article-author"><?= e($art['author'] ?: 'HKBP Rajawali') ?></span>
+                                <a class="article-read" href="artikel.php?id=<?= (int)$art['id'] ?>">
+                                    Baca ↗
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </section>
+</main>
+
+<footer>
+    <div class="wrap footer-inner">
+        <div class="footer-brand">
+            <img src="assets/logo.png" alt="Logo HKBP">
+
+            <span>
+                HKBP RAJAWALI PADEMANGAN<br>
+                <small style="font-weight:400;color:var(--muted)">
+                    Jakarta Utara · Tuhan memberkati
+                </small>
+            </span>
+        </div>
+
+        <span>
+            © <?= date('Y') ?> · Dibangun untuk pelayanan jemaat
+        </span>
+    </div>
+</footer>
+
+<script src="assets/js/ai-chat.js" defer></script>
+</body>
+</html>
